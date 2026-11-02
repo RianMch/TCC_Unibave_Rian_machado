@@ -66,7 +66,8 @@ model Pedido {
   usuarioId      Int
   usuario        Usuario         @relation(fields: [usuarioId], references: [id])
   
-  tecnico        Tecnico?
+  tecnicoId      Int?
+  tecnico        Tecnico?        @relation(fields: [tecnicoId], references: [id])
   certificado    Certificado?
   
   criadoEm       DateTime        @default(now())
@@ -76,11 +77,10 @@ model Pedido {
 }
 
 model Tecnico {
-  id       Int     @id @default(autoincrement())
-  nome     String
-  crea     String  @unique
-  pedidoId Int?    @unique
-  pedido   Pedido? @relation(fields: [pedidoId], references: [id])
+  id      Int      @id @default(autoincrement())
+  nome    String
+  crea    String   @unique
+  pedidos Pedido[]
 }
 
 model Certificado {
