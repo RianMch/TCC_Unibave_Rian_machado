@@ -1,7 +1,7 @@
 import axios from "axios";
 
 // Em dev cai para localhost:3000/api. Em produção, defina VITE_API_URL no build.
-const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+const baseURL = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000/api`;
 
 const api = axios.create({
   baseURL,
