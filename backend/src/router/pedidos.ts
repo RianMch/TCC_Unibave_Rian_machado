@@ -18,6 +18,11 @@ import axios from "axios";
 
 const router = Router();
 
+// api.openrouteservice.org foi desativada (410 Gone desde 2026-11-24).
+// Novos endereços: https://api.heigit.org (sem barra no final da base).
+const ORS_GEOCODE_URL = "https://api.heigit.org/pelias/v1";
+const ORS_DIRECTIONS_URL = "https://api.heigit.org/openrouteservice/v2/directions";
+
 router.post("/simular-com-distancia", validarBody(simularComDistanciaSchema), async (req: Request, res: Response) => {
   const { largura, altura, material, tipoInstalacao, cep } = req.body;
   const PRECOS: Record<string, number> = { POLIETILENO: 140, POLIAMIDA: 110 };
@@ -45,12 +50,12 @@ router.post("/simular-com-distancia", validarBody(simularComDistanciaSchema), as
       "Brasil",
     ].filter(Boolean).join(", ");
 
-    const geoCliente = await axios.get("https://api.openrouteservice.org/geocode/search", {
+    const geoCliente = await axios.get(`${ORS_GEOCODE_URL}/search`, {
       headers: ORS_HEADERS,
       params: { text: enderecoCliente, size: 1 },
     });
 
-    const geoEmpresa = await axios.get("https://api.openrouteservice.org/geocode/search", {
+    const geoEmpresa = await axios.get(`${ORS_GEOCODE_URL}/search`, {
       headers: ORS_HEADERS,
       params: { text: process.env["ENDERECO_EMPRESA"], size: 1 },
     });
@@ -70,7 +75,7 @@ router.post("/simular-com-distancia", validarBody(simularComDistanciaSchema), as
     const coordCliente = featCliente.geometry.coordinates;
     const coordEmpresa = featEmpresa.geometry.coordinates;
 
-    const rota = await axios.get("https://api.openrouteservice.org/v2/directions/driving-car", {
+    const rota = await axios.get(`${ORS_DIRECTIONS_URL}/driving-car`, {
       headers: ORS_HEADERS,
       params: {
         start: `${coordEmpresa[0]},${coordEmpresa[1]}`,
