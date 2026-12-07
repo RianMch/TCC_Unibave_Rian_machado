@@ -28,13 +28,22 @@ router.post("/simular-com-distancia", validarBody(simularComDistanciaSchema), as
   const ORS_HEADERS = { Authorization: `Bearer ${ORS_KEY}` };
 
   try {
-    const viaCep = await axios.get(`https://viacep.com.br/ws/${cep}/json/`);
+    // ViaCEP só aceita 8 dígitos, sem hífen (o schema aceita "00000-000")
+    const cepLimpo = String(cep).replace(/\D/g, "");
+    const viaCep = await axios.get(`https://viacep.com.br/ws/${cepLimpo}/json/`);
     if (viaCep.data.erro) {
       res.status(400).json({ erro: "CEP não encontrado" });
       return;
     }
 
-    const enderecoCliente = `${viaCep.data.logradouro}, ${viaCep.data.localidade}, ${viaCep.data.uf}`;
+    // CEP geral de cidade vem sem logradouro: monta o endereço com o que existir
+    const enderecoCliente = [
+      viaCep.data.logradouro,
+      viaCep.data.bairro,
+      viaCep.data.localidade,
+      viaCep.data.uf,
+      "Brasil",
+    ].filter(Boolean).join(", ");
 
     const geoCliente = await axios.get("https://api.openrouteservice.org/geocode/search", {
       headers: ORS_HEADERS,
@@ -46,8 +55,20 @@ router.post("/simular-com-distancia", validarBody(simularComDistanciaSchema), as
       params: { text: process.env["ENDERECO_EMPRESA"], size: 1 },
     });
 
-    const coordCliente = geoCliente.data.features[0].geometry.coordinates;
-    const coordEmpresa = geoEmpresa.data.features[0].geometry.coordinates;
+    const featCliente = geoCliente.data.features?.[0];
+    const featEmpresa = geoEmpresa.data.features?.[0];
+
+    if (!featCliente) {
+      res.status(400).json({ erro: "Não foi possível localizar esse CEP." });
+      return;
+    }
+    if (!featEmpresa) {
+      res.status(500).json({ erro: "Endereço da empresa não encontrado. Verifique ENDERECO_EMPRESA." });
+      return;
+    }
+
+    const coordCliente = featCliente.geometry.coordinates;
+    const coordEmpresa = featEmpresa.geometry.coordinates;
 
     const rota = await axios.get("https://api.openrouteservice.org/v2/directions/driving-car", {
       headers: ORS_HEADERS,
