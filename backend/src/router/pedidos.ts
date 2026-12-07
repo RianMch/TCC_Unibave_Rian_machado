@@ -100,7 +100,14 @@ router.post("/simular-com-distancia", validarBody(simularComDistanciaSchema), as
     });
   } catch (e) {
     if (axios.isAxiosError(e)) {
-      console.error("ERRO API:", e.response?.status, JSON.stringify(e.response?.data));
+      console.error(
+        "ERRO API:",
+        e.config?.url,
+        "| status:", e.response?.status,
+        "| code:", e.code,
+        "| msg:", e.message,
+        "| data:", JSON.stringify(e.response?.data)?.slice(0, 300),
+      );
     } else {
       console.error("ERRO GERAL:", e);
     }
